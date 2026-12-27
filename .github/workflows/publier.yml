@@ -1,0 +1,45 @@
+# Publie le dossier menage/ de mon-app-sport à https://galianachristian-cpu.github.io/menage-maison/
+name: Publier
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *' # rattrapage chaque nuit, si une mise à jour n'a pas été publiée tout de suite
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: galianachristian-cpu/mon-app-sport
+          ref: main
+          sparse-checkout: menage
+          persist-credentials: false
+      - name: Préparer le site
+        run: |
+          mkdir _site
+          cp -r menage/. _site/
+          rm -rf _site/sql _site/fonctions
+          test -s _site/index.html && test -s _site/sw.js && test -s _site/moteur.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
